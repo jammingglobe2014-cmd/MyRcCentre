@@ -1,0 +1,21 @@
+{
+  "name": "gps-race-app",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor-community/bluetooth-le": "^7.0.0",
+    "@capacitor-firebase/authentication": "^7.0.0",
+    "firebase": "^11.0.0"
+  },
+  "scripts": {
+    "build": "vite build",
+    "icons": "node scripts/apply-icons.js",
+    "sync": "vite build && cap sync android && node scripts/apply-icons.js"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

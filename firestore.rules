@@ -1,0 +1,100 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // ---------- Ranking ----------
+    match /speedRecords/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid','name','speed','sats','dev','ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.speed is number
+        && request.resource.data.speed > 0 && request.resource.data.speed <= 350
+        && request.resource.data.ts == request.time;
+      allow update, delete: if false;
+    }
+    match /dragRecords/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid','name','et','trap','sats','dev','ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.et is number
+        && request.resource.data.et >= 2 && request.resource.data.et <= 30
+        && request.resource.data.trap is number
+        && request.resource.data.trap >= 0 && request.resource.data.trap <= 350
+        && request.resource.data.ts == request.time;
+      allow update, delete: if false;
+    }
+
+    // ---------- Sosial: post, komen, like ----------
+    match /posts/{postId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid','name','text','mediaUrl','mediaPath','mediaType','duration','ts'])
+        && request.resource.data.keys().hasAll(['uid','name','text','ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500
+        && request.resource.data.ts == request.time
+        && (!('mediaUrl' in request.resource.data)
+            || (request.resource.data.mediaUrl.matches('https://firebasestorage[.]googleapis[.]com/.*')
+                && request.resource.data.mediaType in ['image','video']))
+        && (!('duration' in request.resource.data)
+            || (request.resource.data.duration is number && request.resource.data.duration <= 31));
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly(['uid','name','text','ts'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 300
+          && request.resource.data.ts == request.time;
+        allow update: if false;
+        allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      }
+
+      match /likes/{likeUid} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && likeUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid','ts'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.ts == request.time;
+        allow update: if false;
+        allow delete: if request.auth != null && likeUid == request.auth.uid;
+      }
+    }
+
+    // ---------- Mesej peribadi ----------
+    match /chats/{chatId} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.members;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['members','names','last','lastTs'])
+        && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members
+        && chatId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && (resource == null || resource.data.members == request.resource.data.members)
+        && (!('last' in request.resource.data) || request.resource.data.last.size() <= 80);
+      allow delete: if false;
+
+      match /messages/{msgId} {
+        allow read: if request.auth != null
+          && request.auth.uid in get(/databases/$(db)/documents/chats/$(chatId)).data.members;
+        allow create: if request.auth != null
+          && request.auth.uid in get(/databases/$(db)/documents/chats/$(chatId)).data.members
+          && request.resource.data.keys().hasOnly(['from','text','ts'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
+          && request.resource.data.ts == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>GPS Race Tester</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background:#0d0f12; color:#fff; margin:0; padding:12px; padding-top:calc(12px + env(safe-area-inset-top,0px)); padding-bottom:calc(12px + env(safe-area-inset-bottom,0px)); }
+  .card { background:#161922; border-radius:10px; padding:12px; margin-bottom:12px; border:1px solid #2a2f3d; }
+  h2,h3 { margin:0 0 10px 0; color:#00d2ff; }
+  .btn { background:#00d2ff; color:#000; border:none; padding:10px; border-radius:6px; font-weight:bold; width:100%; cursor:pointer; }
+  .btn-red { background:#ff4757; color:#fff; } .btn-green { background:#2ed573; color:#000; } .btn-grey { background:#2a2f3d; color:#fff; }
+  .speed-display { text-align:center; font-size:42px; font-weight:bold; color:#00ffcc; font-family:monospace; }
+  .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .stat-box { background:#0a0c10; padding:8px; border-radius:6px; border-left:3px solid #00d2ff; font-family:monospace; }
+  .val { color:#00ffcc; font-size:16px; font-weight:bold; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
+  th,td { border:1px solid #2a2f3d; padding:6px; text-align:center; }
+  th { background:#202533; color:#00d2ff; }
+  input[type=text] { width:65%; padding:8px; border-radius:4px; border:1px solid #333; background:#222; color:#fff; }
+  .raw-box { background:#000; color:#00ff66; font-family:monospace; padding:8px; border-radius:5px; font-size:11px; word-break:break-all; margin-top:5px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+  .topbar h2 { margin:0; font-size:18px; }
+  .chip { font-size:12px; color:#aaa; max-width:55%; text-align:right; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .tab { flex:1; padding:9px 4px; border-radius:6px; border:1px solid #2a2f3d; background:#161922; color:#aaa; font-weight:bold; cursor:pointer; }
+  .tab.on { background:#00d2ff; color:#000; border-color:#00d2ff; }
+  .page { display:none; } .page.on { display:block; }
+  tr.me td { background:#12333b; }
+  tr.r1 td { background:#3a3000; color:#ffd700; font-weight:bold; }
+  tr.r2 td { background:#2a2d33; color:#d8d8d8; font-weight:bold; }
+  tr.r3 td { background:#33210f; color:#e29a5a; font-weight:bold; }
+  td.nm { text-align:left; }
+  #toast { position:fixed; left:12px; right:12px; bottom:calc(16px + env(safe-area-inset-bottom,0px)); background:#2a2f3d; border:1px solid #00d2ff; padding:10px; border-radius:8px; display:none; z-index:30; font-size:13px; }
+
+  textarea { width:100%; box-sizing:border-box; min-height:60px; padding:8px; border-radius:4px; border:1px solid #333; background:#222; color:#fff; font-family:inherit; }
+  .subtabs { display:flex; gap:6px; margin-bottom:10px; }
+  .post .ph { display:flex; justify-content:space-between; align-items:center; }
+  .post .ptxt { margin-top:6px; white-space:pre-wrap; word-break:break-word; }
+  .post img, .post video { width:100%; max-height:420px; object-fit:contain; background:#000; border-radius:6px; margin-top:8px; }
+  .pt { font-size:11px; color:#888; }
+  .pa { display:flex; gap:8px; margin-top:8px; }
+  .pa button { background:#202533; color:#fff; border:1px solid #2a2f3d; border-radius:6px; padding:6px 10px; cursor:pointer; }
+  .pa button.liked { color:#ff4757; }
+  .cmt { font-size:13px; padding:5px 0; border-bottom:1px solid #222; word-break:break-word; }
+  .cmt button { background:none; border:none; color:#ff4757; cursor:pointer; }
+  .crow { display:flex; gap:6px; margin-top:6px; }
+  .crow input[type=text] { flex:1; width:auto; }
+  .inb { padding:10px; border-bottom:1px solid #2a2f3d; cursor:pointer; }
+  .dmbtn { background:#202533; color:#fff; border:1px solid #2a2f3d; border-radius:4px; padding:1px 6px; margin-left:4px; cursor:pointer; }
+  #chatOverlay { display:none; position:fixed; inset:0; background:#0d0f12; z-index:20; flex-direction:column; padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)); }
+  .chead { display:flex; align-items:center; gap:10px; margin-bottom:8px; color:#00d2ff; font-size:18px; }
+  .chead button { background:#202533; color:#fff; border:1px solid #2a2f3d; border-radius:6px; padding:6px 12px; }
+  #chatMsgs { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+  .bub { max-width:80%; padding:7px 10px; border-radius:10px; font-size:14px; background:#202533; align-self:flex-start; word-break:break-word; }
+  .bub.me { align-self:flex-end; background:#0a5c73; }
+  .bub .pt { display:block; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h2>GPS Race Tester</h2>
+  <div class="chip"><span id="userChip">Belum login</span><br>
+    <button class="btn btn-grey" id="authBtn" style="padding:4px 8px;width:auto;margin-top:3px;font-size:12px;">LOGIN GOOGLE</button></div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" data-t="live">Live</button>
+  <button class="tab" data-t="mine">Peribadi</button>
+  <button class="tab" data-t="global">Global</button>
+  <button class="tab" data-t="social">Sosial</button>
+</div>
+
+<!-- LIVE -->
+<div class="page on" id="page-live">
+  <button class="btn" id="bleBtn">SAMBUNG BLE ESP32-C3</button>
+  <div class="card" style="margin-top:10px;">
+    <div class="speed-display"><span id="liveSpeed">0.0</span> <span style="font-size:16px;">km/h</span></div>
+    <div class="stat-grid">
+      <div class="stat-box">Max Speed Sesi: <br><span id="maxSpeed" class="val">0.0 km/h</span></div>
+      <div class="stat-box">Satelit / Lock: <br><span id="satLock" class="val">0 / NO</span></div>
+    </div>
+    <button class="btn btn-red" style="margin-top:10px;" id="resetBtn">TAMAT SESI &amp; RESET ESP32</button>
+  </div>
+
+  <div class="card" style="border-color:#ff9f43;">
+    <h3 style="color:#ff9f43;">Ujian Drag 40 Meter</h3>
+    <div>Status: <span id="dragStatus" class="val" style="color:#ff9f43;">Bersedia di Start Line...</span></div>
+    <div class="stat-grid" style="margin-top:8px;">
+      <div class="stat-box" style="border-left-color:#ff9f43;">Masa (ET): <br><span id="dragTime" class="val">0.00 s</span></div>
+      <div class="stat-box" style="border-left-color:#ff9f43;">Trap Speed: <br><span id="dragTrap" class="val">0.0 km/h</span></div>
+    </div>
+    <div style="margin-top:8px;font-family:monospace;font-size:13px;">Jarak semasa: <span id="dragDist" style="color:#00ffcc;">0.0m</span> / 40.0m</div>
+  </div>
+
+  <div class="card">
+    <h3>Ujian Phase 1-5 (0km/h - 0km/h)</h3>
+    <div>Status: <span id="phaseStatus" class="val" style="color:#eccc68;">Menunggu Pergerakan...</span></div>
+    <table>
+      <thead><tr><th>Fasa</th><th>Max Speed (km/h)</th><th>Jarak (Meter)</th></tr></thead>
+      <tbody id="phaseTable"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 style="font-size:13px;color:#888;margin-bottom:5px;">NMEA Stream Monitor</h3>
+    <div class="raw-box" id="rawStream">-</div>
+  </div>
+</div>
+
+<!-- PERIBADI -->
+<div class="page" id="page-mine">
+  <div class="card">
+    <h3>Top 10 Max Speed (Peribadi)</h3>
+    <div style="display:flex;gap:5px;margin-bottom:10px;">
+      <input type="text" id="driverName" placeholder="Nama Pemandu/Pelumba">
+      <button class="btn btn-green" style="width:35%;" id="saveSpeedBtn">SIMPAN</button>
+    </div>
+    <table><thead><tr><th>#</th><th>Nama</th><th>Max Speed</th></tr></thead><tbody id="rankingTable"></tbody></table>
+    <button class="btn btn-red" style="margin-top:10px;" id="resetSpeedRank">RESET RANKING</button>
+  </div>
+  <div class="card" style="border-color:#ff9f43;">
+    <h3 style="color:#ff9f43;">Top 10 Drag 40M (Peribadi)</h3>
+    <div style="display:flex;gap:5px;margin-bottom:10px;">
+      <input type="text" id="dragDriverName" placeholder="Nama Pemandu/Pelumba">
+      <button class="btn btn-green" style="width:35%;" id="saveDragBtn">SIMPAN</button>
+    </div>
+    <table><thead><tr><th>#</th><th>Nama</th><th>Masa (ET)</th><th>Trap Speed</th></tr></thead><tbody id="dragRankingTable"></tbody></table>
+    <button class="btn btn-red" style="margin-top:10px;" id="resetDragRank">RESET DRAG RANKING</button>
+  </div>
+</div>
+
+<!-- GLOBAL -->
+<div class="page" id="page-global">
+  <div class="card">
+    <h3>Ranking Global</h3>
+    <div style="display:flex;gap:6px;">
+      <button class="tab on" id="gk-speed">Max Speed</button>
+      <button class="tab" id="gk-drag">Drag 40M</button>
+    </div>
+    <div style="font-size:12px;color:#888;margin-top:8px;">Rekod dihantar automatik dari peranti selepas sesi / drag siap (GPS lock &amp; satelit mencukupi).</div>
+    <table><thead id="globalHead"></thead><tbody id="globalBody"></tbody></table>
+    <button class="btn btn-grey" id="moreBtn" style="margin-top:10px;display:none;">MUAT LAGI</button>
+  </div>
+</div>
+
+<!-- SOSIAL -->
+<div class="page" id="page-social">
+  <div class="subtabs">
+    <button class="tab on" id="sv-feed">Feed</button>
+    <button class="tab" id="sv-inbox">Mesej</button>
+  </div>
+  <div id="socialFeed">
+    <div class="card">
+      <h3>Buat Post</h3>
+      <textarea id="postText" maxlength="500" placeholder="Apa cerita hari ni? (ujian, setup, kereta...)"></textarea>
+      <input type="file" id="postFile" accept="image/*,video/*" style="display:none">
+      <div id="postPreview"></div>
+      <div style="font-size:12px;color:#888;margin-top:6px;">Gambar atau video pendek (disyorkan sekitar 10 saat, maksimum 30 saat dan 50MB).</div>
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <button class="btn btn-grey" id="pickBtn">📷 Gambar / Video</button>
+        <button class="btn btn-green" id="postBtn">HANTAR</button>
+      </div>
+      <div id="postProg" class="pt" style="margin-top:6px;"></div>
+    </div>
+    <div id="feedList"></div>
+    <button class="btn btn-grey" id="feedMore" style="display:none;margin-bottom:12px;">MUAT LAGI</button>
+  </div>
+  <div id="socialInbox" style="display:none;">
+    <div class="card"><h3>Mesej Peribadi</h3><div id="inboxList"></div></div>
+  </div>
+</div>
+
+<div id="chatOverlay">
+  <div class="chead"><button id="chatBack">←</button><b id="chatTitle"></b></div>
+  <div id="chatMsgs"></div>
+  <div class="crow">
+    <input type="text" id="chatInput" maxlength="1000" placeholder="Tulis mesej...">
+    <button class="btn btn-green" id="chatSend" style="width:auto;">HANTAR</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "appId": "com.racetester.gps",
+  "appName": "GPS Race Tester",
+  "webDir": "www",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    }
+  }
+}
